@@ -15,7 +15,6 @@ export const userApi = {
   async registerUser(data) {
     try {
       const result = await apiService.post('/users/register', data)
-      ElMessage.success('用户注册成功')
       return result
     } catch (error) {
       console.error('用户注册失败:', error)
@@ -104,9 +103,9 @@ export const userApi = {
         method: 'GET',
         url: `/users/${id}`
       }))
-      
+
       const results = await apiService.batchRequest(requests)
-      return results.map(result => 
+      return results.map(result =>
         result.status === 'fulfilled' ? result.value.data : null
       ).filter(Boolean)
     } catch (error) {
@@ -124,7 +123,6 @@ export const userApi = {
   async updateUser(userId, data) {
     try {
       const result = await apiService.put(`/users/${userId}`, data)
-      ElMessage.success('用户信息更新成功')
       return result
     } catch (error) {
       console.error('更新用户信息失败:', error)

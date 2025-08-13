@@ -6,6 +6,22 @@ import { ElMessage } from 'element-plus'
  */
 export const gameApi = {
   /**
+   * 创建游戏房间
+   * @param {Object} data - 创建游戏数据
+   * @param {string} data.playerAName - A玩家名称
+   * @param {Array} data.targetSequence - 目标牌序
+   * @returns {Promise} 游戏房间信息
+   */
+  async createGame(data) {
+    try {
+      return await apiService.post('/game/create', data)
+    } catch (error) {
+      console.error('创建游戏失败:', error)
+      throw error
+    }
+  },
+
+  /**
    * 开始游戏
    * @param {Object} data - 游戏开始数据
    * @param {number} data.userId - 用户ID
@@ -143,6 +159,61 @@ export const gameApi = {
       return await apiService.get(`/game/records/${userId}`, { page, size })
     } catch (error) {
       console.error('获取游戏记录失败:', error)
+      throw error
+    }
+  },
+
+  /**
+   * 获取洗牌后的卡牌
+   * @returns {Promise} 洗牌后的卡牌数组
+   */
+  async getShuffledCards() {
+    try {
+      return await apiService.get('/game/shuffled-cards')
+    } catch (error) {
+      console.error('获取洗牌卡牌失败:', error)
+      throw error
+    }
+  },
+
+  /**
+   * 根据房间码获取游戏信息
+   * @param {string} roomCode - 房间码
+   * @returns {Promise} 游戏房间信息
+   */
+  async getGameByRoomCode(roomCode) {
+    try {
+      return await apiService.get(`/game/room/${roomCode}`)
+    } catch (error) {
+      console.error('获取游戏房间失败:', error)
+      throw error
+    }
+  },
+
+  /**
+   * 锁定游戏房间
+   * @param {number} roomId - 房间ID
+   * @returns {Promise} 锁定结果
+   */
+  async lockRoom(roomId) {
+    try {
+      return await apiService.post(`/game/room/${roomId}/lock`)
+    } catch (error) {
+      console.error('锁定房间失败:', error)
+      throw error
+    }
+  },
+
+  /**
+   * 解锁游戏房间
+   * @param {number} roomId - 房间ID
+   * @returns {Promise} 解锁结果
+   */
+  async unlockRoom(roomId) {
+    try {
+      return await apiService.post(`/game/room/${roomId}/unlock`)
+    } catch (error) {
+      console.error('解锁房间失败:', error)
       throw error
     }
   }

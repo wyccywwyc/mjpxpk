@@ -462,12 +462,23 @@ export const useGameStore = defineStore('game', {
       let correctCount = 0
       const minLength = Math.min(this.playerACards.length, this.playerBCards.length)
       
+      console.log('计算正确位置数量:')
+      console.log('playerACards:', this.playerACards)
+      console.log('playerBCards:', this.playerBCards)
+      
       for (let i = 0; i < minLength; i++) {
-        if (this.playerACards[i]?.id === this.playerBCards[i]?.id) {
+        const cardA = this.playerACards[i]
+        const cardB = this.playerBCards[i]
+        const isMatch = cardA?.id === cardB?.id
+        
+        console.log(`位置 ${i}: A卡牌 ${cardA?.id} vs B卡牌 ${cardB?.id} = ${isMatch}`)
+        
+        if (isMatch) {
           correctCount++
         }
       }
       
+      console.log('总正确数量:', correctCount)
       return correctCount
     },
 

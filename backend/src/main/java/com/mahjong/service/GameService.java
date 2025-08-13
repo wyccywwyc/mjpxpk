@@ -83,6 +83,13 @@ public class GameService {
     }
     
     /**
+     * 根据ID获取游戏房间
+     */
+    public GameRoom getGameRoomById(Long roomId) {
+        return gameRoomMapper.selectById(roomId);
+    }
+    
+    /**
      * 检查排序
      */
     @Transactional

@@ -92,7 +92,7 @@ public class RankingService {
             entry.setUsername(usernames[i]);
             entry.setDisplayName(usernames[i]);
             entry.setBestScore(10 + i * 2);
-            entry.setAvgAttempts(new BigDecimal(15.5 + i * 1.2).setScale(1, BigDecimal.ROUND_HALF_UP));
+            entry.setAvgAttempts(new BigDecimal(15.5 + i * 1.2).setScale(1, java.math.RoundingMode.HALF_UP));
             entry.setTotalGames(50 - i * 2);
             entry.setLastGameTime(LocalDateTime.now().minusHours(i));
             entry.setIsCurrentUser(false);

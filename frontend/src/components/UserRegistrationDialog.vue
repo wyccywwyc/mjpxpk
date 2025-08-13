@@ -176,13 +176,18 @@ const submitRegistration = async () => {
     visible.value = false
     
   } catch (error) {
+    console.error('注册失败:', error)
     if (error.response?.data?.message) {
       ElMessage.error(error.response.data.message)
+    } else if (error.message) {
+      ElMessage.error(error.message)
     } else {
       ElMessage.error('注册失败，请重试')
     }
   } finally {
-    loading.value = false
+    if (loading.value) {
+      loading.value = false
+    }
   }
 }
 

@@ -14,9 +14,9 @@ import org.springframework.web.bind.annotation.*;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/rankings")
+@RequestMapping("/rankings")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+
 public class RankingController {
 
     private final RankingService rankingService;

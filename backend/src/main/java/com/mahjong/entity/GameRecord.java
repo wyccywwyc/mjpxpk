@@ -10,6 +10,8 @@ import java.util.List;
 @Data
 public class GameRecord {
     private Long id;
+    private Long userId;
+    private String sessionId;
     private Long roomId;
     private String playerBName;
     private Integer attemptCount;

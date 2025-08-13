@@ -161,6 +161,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useGameStore } from '../stores/game'
+import { useUserStore } from '../stores/user'
 import { ElMessage } from 'element-plus'
 import { ArrowUp, ArrowDown, Minus, Share, Trophy, Refresh } from '@element-plus/icons-vue'
 import UserRegistrationDialog from '../components/UserRegistrationDialog.vue'
@@ -171,6 +172,7 @@ import { rankingApi } from '../api/ranking'
 const route = useRoute()
 const router = useRouter()
 const gameStore = useGameStore()
+const userStore = useUserStore()
 
 const loading = ref(false)
 const gameResult = ref(null)
@@ -239,19 +241,35 @@ const selectCard = (index) => {
 }
 
 // 处理用户注册成功
-const handleUserRegistered = (user) => {
+const handleUserRegistered = async (user) => {
   currentUser.value = user
   playerName.value = user.displayName || user.username
-  gameStore.setCurrentUser(user)
-  ElMessage.success(`欢迎 ${playerName.value}！`)
+  userStore.setCurrentUser(user)
+  
+  // 启动游戏会话
+  try {
+    await gameStore.startGameSession()
+    ElMessage.success(`欢迎 ${playerName.value}！游戏开始！`)
+  } catch (error) {
+    console.error('启动游戏失败:', error)
+    ElMessage.warning('游戏启动失败，但你仍可以继续游戏')
+  }
 }
 
 // 处理用户跳过注册
-const handleUserSkipped = (user) => {
+const handleUserSkipped = async (user) => {
   currentUser.value = user
   playerName.value = user.displayName || user.username
-  gameStore.setCurrentUser(user)
-  ElMessage.info(`以游客身份进入游戏`)
+  userStore.setCurrentUser(user)
+  
+  // 启动游戏会话
+  try {
+    await gameStore.startGameSession()
+    ElMessage.info(`以游客身份进入游戏，游戏开始！`)
+  } catch (error) {
+    console.error('启动游戏失败:', error)
+    ElMessage.warning('游戏启动失败，但你仍可以继续游戏')
+  }
 }
 
 // 获取排名变化
