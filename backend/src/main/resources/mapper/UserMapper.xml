@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mahjong.mapper.UserMapper">
+    
+    <resultMap id="UserResultMap" type="com.mahjong.entity.User">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="display_name" property="displayName"/>
+        <result column="avatar_url" property="avatarUrl"/>
+        <result column="total_games" property="totalGames"/>
+        <result column="best_score" property="bestScore"/>
+        <result column="avg_attempts" property="avgAttempts"/>
+        <result column="current_rank" property="currentRank"/>
+        <result column="is_anonymous" property="isAnonymous"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+    
+    <resultMap id="UserStatsResultMap" type="com.mahjong.dto.UserStats">
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="display_name" property="displayName"/>
+        <result column="total_games" property="totalGames"/>
+        <result column="completed_games" property="completedGames"/>
+        <result column="best_score" property="bestScore"/>
+        <result column="avg_attempts" property="avgAttempts"/>
+        <result column="current_rank" property="currentRank"/>
+        <result column="last_game_time" property="lastGameTime"/>
+        <result column="created_at" property="joinTime"/>
+        <result column="today_games" property="todayGames"/>
+        <result column="today_completed" property="todayCompleted"/>
+        <result column="today_best_score" property="todayBestScore"/>
+        <result column="today_avg_attempts" property="todayAvgAttempts"/>
+    </resultMap>
+    
+    <resultMap id="RankingEntryResultMap" type="com.mahjong.dto.RankingEntry">
+        <result column="rank_position" property="rank"/>
+        <result column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="display_name" property="displayName"/>
+        <result column="best_score" property="bestScore"/>
+        <result column="avg_attempts" property="avgAttempts"/>
+        <result column="total_games" property="totalGames"/>
+        <result column="last_game_time" property="lastGameTime"/>
+    </resultMap>
+    
+    <insert id="insert" parameterType="com.mahjong.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (username, display_name, avatar_url, total_games, best_score, avg_attempts, is_anonymous)
+        VALUES (#{username}, #{displayName}, #{avatarUrl}, #{totalGames}, #{bestScore}, #{avgAttempts}, #{isAnonymous})
+    </insert>
+    
+    <select id="selectById" resultMap="UserResultMap">
+        SELECT * FROM users WHERE id = #{id}
+    </select>
+    
+    <select id="selectByUsername" resultMap="UserResultMap">
+        SELECT * FROM users WHERE username = #{username}
+    </select>
+    
+    <update id="updateById" parameterType="com.mahjong.entity.User">
+        UPDATE users 
+        SET username = #{username},
+            display_name = #{displayName},
+            avatar_url = #{avatarUrl},
+            total_games = #{totalGames},
+            best_score = #{bestScore},
+            avg_attempts = #{avgAttempts},
+            current_rank = #{currentRank},
+            is_anonymous = #{isAnonymous}
+        WHERE id = #{id}
+    </update>
+    
+    <select id="existsByUsername" resultType="boolean">
+        SELECT COUNT(1) > 0 FROM users WHERE username = #{username}
+    </select>
+    
+    <select id="selectUserStats" resultMap="UserStatsResultMap">
+        SELECT 
+            u.id as user_id,
+            u.username,
+            u.display_name,
+            u.total_games,
+            (SELECT COUNT(*) FROM game_records gr WHERE gr.user_id = u.id AND gr.is_completed = true) as completed_games,
+            u.best_score,
+            u.avg_attempts,
+            u.current_rank,
+            (SELECT MAX(gr.completed_at) FROM game_records gr WHERE gr.user_id = u.id) as last_game_time,
+            u.created_at,
+            COALESCE(us.games_played, 0) as today_games,
+            COALESCE(us.games_completed, 0) as today_completed,
+            us.best_score_today as today_best_score,
+            us.avg_attempts_today as today_avg_attempts
+        FROM users u
+        LEFT JOIN user_statistics us ON u.id = us.user_id AND us.date = CURDATE()
+        WHERE u.id = #{userId}
+    </select>
+    
+    <update id="updateUserStats">
+        UPDATE users 
+        SET total_games = #{totalGames},
+            best_score = #{bestScore},
+            avg_attempts = #{avgAttempts}
+        WHERE id = #{userId}
+    </update>
+    
+    <select id="selectRankingList" resultMap="RankingEntryResultMap">
+        SELECT 
+            ROW_NUMBER() OVER (ORDER BY best_score ASC, avg_attempts ASC, total_games DESC) as rank_position,
+            u.id as user_id,
+            u.username,
+            u.display_name,
+            u.best_score,
+            u.avg_attempts,
+            u.total_games,
+            (SELECT MAX(gr.completed_at) FROM game_records gr WHERE gr.user_id = u.id) as last_game_time
+        FROM users u
+        WHERE u.best_score IS NOT NULL
+        ORDER BY u.best_score ASC, u.avg_attempts ASC, u.total_games DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+    
+    <select id="countRankingUsers" resultType="long">
+        SELECT COUNT(*) FROM users WHERE best_score IS NOT NULL
+    </select>
+    
+    <select id="selectUserRank" resultType="integer">
+        SELECT rank_position FROM (
+            SELECT 
+                u.id,
+                ROW_NUMBER() OVER (ORDER BY best_score ASC, avg_attempts ASC, total_games DESC) as rank_position
+            FROM users u
+            WHERE u.best_score IS NOT NULL
+        ) ranked
+        WHERE id = #{userId}
+    </select>
+    
+</mapper>

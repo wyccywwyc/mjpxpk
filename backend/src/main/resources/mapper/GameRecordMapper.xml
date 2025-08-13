@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mahjong.mapper.GameRecordMapper">
+    
+    <resultMap id="GameRecordResultMap" type="com.mahjong.entity.GameRecord">
+        <id column="id" property="id"/>
+        <result column="room_id" property="roomId"/>
+        <result column="player_b_name" property="playerBName"/>
+        <result column="attempt_count" property="attemptCount"/>
+        <result column="current_sequence" property="currentSequence" 
+                typeHandler="com.mahjong.handler.CardListTypeHandler"/>
+        <result column="correct_count" property="correctCount"/>
+        <result column="is_completed" property="isCompleted"/>
+        <result column="completed_at" property="completedAt"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+    
+    <insert id="insert" parameterType="com.mahjong.entity.GameRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO game_records (room_id, player_b_name, attempt_count, current_sequence, correct_count, is_completed)
+        VALUES (#{roomId}, #{playerBName}, #{attemptCount}, 
+                #{currentSequence, typeHandler=com.mahjong.handler.CardListTypeHandler}, 
+                #{correctCount}, #{isCompleted})
+    </insert>
+    
+    <select id="selectLatestByRoomId" resultMap="GameRecordResultMap">
+        SELECT * FROM game_records 
+        WHERE room_id = #{roomId} 
+        ORDER BY created_at DESC 
+        LIMIT 1
+    </select>
+    
+    <select id="selectByRoomId" resultMap="GameRecordResultMap">
+        SELECT * FROM game_records 
+        WHERE room_id = #{roomId} 
+        ORDER BY created_at DESC
+    </select>
+    
+    <update id="updateById" parameterType="com.mahjong.entity.GameRecord">
+        UPDATE game_records 
+        SET player_b_name = #{playerBName},
+            attempt_count = #{attemptCount},
+            current_sequence = #{currentSequence, typeHandler=com.mahjong.handler.CardListTypeHandler},
+            correct_count = #{correctCount},
+            is_completed = #{isCompleted},
+            completed_at = #{completedAt}
+        WHERE id = #{id}
+    </update>
+    
+    <update id="completeGame">
+        UPDATE game_records 
+        SET is_completed = true, completed_at = NOW() 
+        WHERE id = #{id}
+    </update>
+    
+</mapper>

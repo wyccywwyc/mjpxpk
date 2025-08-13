@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>麻将排序对战游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .attempts {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+
+        .player-section {
+            margin-bottom: 40px;
+        }
+
+        .player-title {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .cards-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            min-height: 120px;
+            padding: 20px;
+            border: 2px dashed #bdc3c7;
+            border-radius: 10px;
+            background: #ecf0f1;
+        }
+
+        .card {
+            width: 80px;
+            height: 100px;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border: 2px solid #34495e;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            user-select: none;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .card.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+            cursor: grabbing;
+        }
+
+        .card-number {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .card-suit {
+            font-size: 1.2em;
+            margin-top: 5px;
+        }
+
+        .suit-wan {
+            color: #e74c3c;
+        }
+
+        .suit-tong {
+            color: #3498db;
+        }
+
+        .suit-tiao {
+            color: #27ae60;
+        }
+
+
+
+        .hidden-cards {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .card-back {
+            width: 80px;
+            height: 100px;
+            background: linear-gradient(145deg, #34495e, #2c3e50);
+            border: 2px solid #1a252f;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ecf0f1;
+            font-size: 2em;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            user-select: none;
+        }
+
+        .controls {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(45deg, #2980b9, #1f618d);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #95a5a6, #7f8c8d);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(45deg, #7f8c8d, #6c7b7d);
+            transform: translateY(-2px);
+        }
+
+        .btn-invite {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-invite:hover {
+            background: linear-gradient(45deg, #e67e22, #d35400);
+            transform: translateY(-2px);
+        }
+
+        .invite-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .invite-title {
+            font-size: 1.3em;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .invite-link {
+            background: white;
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 0.9em;
+            word-break: break-all;
+            color: #34495e;
+        }
+
+        .copy-success {
+            color: #27ae60;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .share-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .btn-share {
+            padding: 8px 16px;
+            font-size: 0.9em;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-wechat {
+            background: linear-gradient(45deg, #1aad19, #00d100);
+        }
+
+        .btn-qq {
+            background: linear-gradient(45deg, #12b7f5, #0099ff);
+        }
+
+        .btn-weibo {
+            background: linear-gradient(45deg, #e6162d, #ff4757);
+        }
+
+        .btn-share:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .result {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .result.success {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+        }
+
+        .result.failure {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 15px;
+            }
+
+            .card {
+                width: 60px;
+                height: 80px;
+            }
+
+            .card-number {
+                font-size: 1.4em;
+            }
+
+            .card-suit {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="game-container">
+        <h1 class="game-title">🀄 麻将排序对战游戏</h1>
+
+        <div class="game-info">
+            <div class="attempts">尝试次数: <span id="attemptCount">0</span></div>
+            <div class="game-status" id="gameStatus">你是A玩家，设定好牌序后邀请朋友来挑战</div>
+        </div>
+
+        <div class="player-section" id="playerASection">
+            <h2 class="player-title" id="playerATitle">🎯 你的牌序 (A玩家 - 可拖拽设定目标顺序)</h2>
+            <div class="cards-container" id="playerACards"></div>
+        </div>
+
+        <div class="player-section" id="playerBSection">
+            <h2 class="player-title" id="playerBTitle">🎮 B玩家 (挑战者的牌 - 需要猜测你的顺序)</h2>
+            <div class="cards-container" id="playerBCards">
+                <div class="hidden-cards">
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                    <div class="card-back">?</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary hidden" id="checkOrder">确认排序</button>
+            <button class="btn btn-secondary" id="newGame">重新开始</button>
+            <button class="btn btn-invite" id="inviteBtn">邀请朋友挑战</button>
+        </div>
+
+        <div class="invite-section hidden" id="inviteSection">
+            <div class="invite-title">🎉 邀请朋友来挑战你设定的牌序！</div>
+            <div class="invite-link" id="inviteLink">正在生成邀请链接...</div>
+            <button class="btn btn-primary" id="copyLink">复制链接</button>
+            <div class="copy-success hidden" id="copySuccess">✅ 链接已复制到剪贴板！</div>
+
+            <div class="share-buttons">
+                <a href="#" class="btn-share btn-wechat" id="shareWechat">📱 微信分享</a>
+                <a href="#" class="btn-share btn-qq" id="shareQQ">🐧 QQ分享</a>
+                <a href="#" class="btn-share btn-weibo" id="shareWeibo">📢 微博分享</a>
+            </div>
+
+            <div style="margin-top: 15px; color: #7f8c8d; font-size: 0.9em;">
+                分享这个链接给朋友，让他们来挑战你设定的牌序！<br>
+                看看朋友能用几次猜中你的排列顺序！
+            </div>
+        </div>
+
+        <div class="result hidden" id="gameResult"></div>
+    </div>
+
+    <script>
+        class MahjongGame {
+            constructor() {
+                this.suits = ['万', '筒', '条'];
+                this.suitClasses = ['suit-wan', 'suit-tong', 'suit-tiao'];
+                this.playerAOrder = [];
+                this.playerBOrder = [];
+                this.attempts = 0;
+                this.draggedElement = null;
+                this.isChallenger = false; // 是否是挑战者（B玩家）
+                this.isLocked = false; // A玩家的牌序是否已锁定
+
+                this.init();
+            }
+
+            init() {
+                this.generateCards();
+                this.checkInviteChallenge(); // 检查邀请挑战
+                this.renderCards();
+                this.bindEvents();
+            }
+
+            generateCards() {
+                // 生成10张不同的麻将牌
+                const cards = [];
+                let cardId = 0;
+
+                // 每种花色生成不同数字的牌，确保不重复
+                for (let suitIndex = 0; suitIndex < 3; suitIndex++) {
+                    for (let number = 1; number <= 3; number++) {
+                        if (cardId < 10) {
+                            cards.push({
+                                id: cardId,
+                                number: number,
+                                suit: this.suits[suitIndex],
+                                suitClass: this.suitClasses[suitIndex]
+                            });
+                            cardId++;
+                        }
+                    }
+                }
+
+                // 如果还需要更多牌，继续添加
+                while (cards.length < 10) {
+                    const suitIndex = cards.length % 3;
+                    const number = Math.floor(cards.length / 3) + 4; // 从4开始
+                    cards.push({
+                        id: cardId,
+                        number: number,
+                        suit: this.suits[suitIndex],
+                        suitClass: this.suitClasses[suitIndex]
+                    });
+                    cardId++;
+                }
+
+                // A玩家的顺序（目标顺序）
+                this.playerAOrder = [...cards];
+
+                // B玩家的顺序（打乱的）
+                this.playerBOrder = [...cards].sort(() => Math.random() - 0.5);
+            }
+
+            renderCards() {
+                // 根据游戏状态决定渲染方式
+                if (this.isChallenger) {
+                    // B玩家视角：A玩家的牌隐藏，B玩家的牌可操作
+                    this.renderPlayerCards('playerBCards', this.playerBOrder, true);
+                } else {
+                    // A玩家视角：A玩家的牌可操作，B玩家的牌隐藏
+                    this.renderPlayerCards('playerACards', this.playerAOrder, true);
+                }
+            }
+
+            renderPlayerCards(containerId, cards, draggable) {
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+
+                cards.forEach((card, index) => {
+                    const cardElement = document.createElement('div');
+                    cardElement.className = 'card';
+
+                    // 如果是A玩家且已锁定，则不可拖拽
+                    const canDrag = draggable && !(containerId === 'playerACards' && this.isLocked);
+                    cardElement.draggable = canDrag;
+                    cardElement.dataset.cardId = card.id;
+                    cardElement.dataset.index = index;
+
+                    cardElement.innerHTML = `
+                        <div class="card-number">${card.number}</div>
+                        <div class="card-suit ${card.suitClass}">${card.suit}</div>
+                    `;
+
+                    if (canDrag) {
+                        this.addDragListeners(cardElement);
+                    } else if (containerId === 'playerACards' && this.isLocked) {
+                        // 锁定状态的样式
+                        cardElement.style.opacity = '0.7';
+                        cardElement.style.cursor = 'not-allowed';
+                    }
+
+                    container.appendChild(cardElement);
+                });
+            }
+
+            addDragListeners(element) {
+                element.addEventListener('dragstart', (e) => {
+                    this.draggedElement = element;
+                    element.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+
+                element.addEventListener('dragend', () => {
+                    element.classList.remove('dragging');
+                    this.draggedElement = null;
+                });
+
+                element.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                });
+
+                element.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    if (this.draggedElement && this.draggedElement !== element) {
+                        this.swapCards(this.draggedElement, element);
+                    }
+                });
+            }
+
+            swapCards(card1, card2) {
+                const index1 = parseInt(card1.dataset.index);
+                const index2 = parseInt(card2.dataset.index);
+
+                if (this.isChallenger) {
+                    // B玩家交换自己的牌
+                    [this.playerBOrder[index1], this.playerBOrder[index2]] =
+                        [this.playerBOrder[index2], this.playerBOrder[index1]];
+                    this.renderPlayerCards('playerBCards', this.playerBOrder, true);
+                } else {
+                    // A玩家交换自己的牌
+                    [this.playerAOrder[index1], this.playerAOrder[index2]] =
+                        [this.playerAOrder[index2], this.playerAOrder[index1]];
+                    this.renderPlayerCards('playerACards', this.playerAOrder, true);
+                }
+            }
+
+            checkOrder() {
+                if (!this.isChallenger) return; // 只有挑战者才能确认排序
+
+                this.attempts++;
+                document.getElementById('attemptCount').textContent = this.attempts;
+
+                // 检查每个位置是否正确
+                const correctPositions = [];
+                const incorrectPositions = [];
+
+                this.playerAOrder.forEach((card, index) => {
+                    if (card.id === this.playerBOrder[index].id) {
+                        correctPositions.push(index);
+                    } else {
+                        incorrectPositions.push(index);
+                    }
+                });
+
+                // 不再需要高亮显示
+
+                const isMatch = correctPositions.length === 10;
+                const resultElement = document.getElementById('gameResult');
+                resultElement.classList.remove('hidden', 'success', 'failure');
+
+                if (isMatch) {
+                    // B玩家答对了，解锁A玩家的牌序
+                    this.isLocked = false;
+
+                    resultElement.classList.add('success');
+                    resultElement.innerHTML = `
+                        🎉 恭喜你！成功猜中了A玩家的牌序！<br>
+                        总共尝试了 ${this.attempts} 次<br>
+                        <div style="margin-top: 15px;">
+                            <strong>A玩家设定的正确顺序是：</strong><br>
+                            ${this.playerAOrder.map(card => `${card.number}${card.suit}`).join(' - ')}
+                        </div>
+                        <div style="margin-top: 10px; font-size: 0.9em; color: rgba(255,255,255,0.8);">
+                            🔓 牌序已解锁，可以开始新游戏了！
+                        </div>
+                    `;
+                } else {
+                    resultElement.classList.add('failure');
+                    const correctCount = correctPositions.length;
+
+                    resultElement.innerHTML = `
+                        ❌ 顺序不正确，请继续尝试！<br>
+                        已尝试 ${this.attempts} 次<br>
+                        <div style="margin-top: 15px; font-size: 1.1em;">
+                            ✅ 正确位置: ${correctCount}/10 张牌
+                        </div>
+                        <div style="margin-top: 10px; font-size: 0.9em; color: rgba(255,255,255,0.8);">
+                            💡 继续调整牌的位置，争取更多正确匹配
+                        </div>
+                    `;
+                }
+            }
+
+
+
+            newGame() {
+                this.attempts = 0;
+                document.getElementById('attemptCount').textContent = '0';
+                document.getElementById('gameResult').classList.add('hidden');
+
+                // 重置为A玩家模式
+                this.isChallenger = false;
+                this.isLocked = false; // 解锁牌序
+
+                // 重置界面
+                document.getElementById('gameStatus').innerHTML = '你是A玩家，设定好牌序后邀请朋友来挑战';
+                document.getElementById('gameStatus').style.color = '';
+                document.getElementById('gameStatus').style.fontWeight = '';
+
+                document.getElementById('playerATitle').innerHTML = '🎯 你的牌序 (A玩家 - 可拖拽设定目标顺序)';
+                document.getElementById('playerBTitle').innerHTML = '🎮 B玩家 (挑战者的牌 - 需要猜测你的顺序)';
+
+                // 显示邀请按钮，隐藏确认排序按钮
+                document.getElementById('checkOrder').classList.add('hidden');
+                document.getElementById('inviteBtn').classList.remove('hidden');
+
+                // 隐藏邀请面板
+                document.getElementById('inviteSection').classList.add('hidden');
+                document.getElementById('inviteBtn').textContent = '邀请朋友挑战';
+
+                // 重新生成并打乱牌序
+                this.generateCards();
+                // 为A玩家重新打乱牌序，让其重新设定目标顺序
+                this.playerAOrder = [...this.playerAOrder].sort(() => Math.random() - 0.5);
+                this.renderCards();
+
+                // 重置B玩家区域为隐藏状态
+                document.getElementById('playerBCards').innerHTML = `
+                    <div class="hidden-cards">
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                    </div>
+                `;
+            }
+
+            bindEvents() {
+                document.getElementById('checkOrder').addEventListener('click', () => {
+                    this.checkOrder();
+                });
+
+                document.getElementById('newGame').addEventListener('click', () => {
+                    this.newGame();
+                });
+
+                document.getElementById('inviteBtn').addEventListener('click', () => {
+                    this.toggleInviteSection();
+                });
+
+                document.getElementById('copyLink').addEventListener('click', () => {
+                    this.copyInviteLink();
+                });
+
+                // 社交分享按钮
+                document.getElementById('shareWechat').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.shareToWechat();
+                });
+
+                document.getElementById('shareQQ').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.shareToQQ();
+                });
+
+                document.getElementById('shareWeibo').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.shareToWeibo();
+                });
+
+                // 为A和B玩家的牌容器添加拖拽事件
+                const playerAContainer = document.getElementById('playerACards');
+                const playerBContainer = document.getElementById('playerBCards');
+
+                playerAContainer.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                });
+
+                playerBContainer.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                });
+            }
+
+            toggleInviteSection() {
+                const inviteSection = document.getElementById('inviteSection');
+                const inviteBtn = document.getElementById('inviteBtn');
+
+                if (inviteSection.classList.contains('hidden')) {
+                    // 锁定A玩家的牌序
+                    this.isLocked = true;
+                    this.renderCards(); // 重新渲染以应用锁定样式
+
+                    inviteSection.classList.remove('hidden');
+                    inviteBtn.textContent = '隐藏邀请';
+                    this.generateInviteLink();
+
+                    // 更新状态提示
+                    document.getElementById('gameStatus').innerHTML = '牌序已锁定！分享链接给朋友来挑战 <button class="btn btn-secondary" onclick="window.game.unlockCards()" style="margin-left: 10px; padding: 5px 15px; font-size: 0.9em;">解锁牌序</button>';
+                    document.getElementById('gameStatus').style.color = '#f39c12';
+                    document.getElementById('gameStatus').style.fontWeight = 'bold';
+                } else {
+                    inviteSection.classList.add('hidden');
+                    inviteBtn.textContent = '邀请朋友挑战';
+                }
+            }
+
+            generateInviteLink() {
+                const currentUrl = window.location.href.split('?')[0]; // 移除现有参数
+
+                // 简化游戏数据，只保存必要信息
+                const gameData = {
+                    cards: this.playerAOrder.map(card => ({
+                        id: card.id,
+                        number: card.number,
+                        suitIndex: this.suits.indexOf(card.suit)
+                    })),
+                    timestamp: Date.now(),
+                    challenge: true
+                };
+
+                try {
+                    // 使用安全的编码方式
+                    const jsonString = JSON.stringify(gameData);
+                    const encodedData = btoa(unescape(encodeURIComponent(jsonString)));
+                    const inviteUrl = `${currentUrl}?challenge=${encodedData}`;
+
+                    document.getElementById('inviteLink').textContent = inviteUrl;
+                } catch (error) {
+                    console.error('编码失败:', error);
+                    // 降级方案：使用简单的URL参数
+                    const cardIds = this.playerAOrder.map(card => card.id).join(',');
+                    const inviteUrl = `${currentUrl}?cards=${cardIds}&t=${Date.now()}`;
+                    document.getElementById('inviteLink').textContent = inviteUrl;
+                }
+            }
+
+            async copyInviteLink() {
+                const inviteLink = document.getElementById('inviteLink').textContent;
+                const copySuccess = document.getElementById('copySuccess');
+
+                try {
+                    await navigator.clipboard.writeText(inviteLink);
+                    copySuccess.classList.remove('hidden');
+                    setTimeout(() => {
+                        copySuccess.classList.add('hidden');
+                    }, 3000);
+                } catch (err) {
+                    // 降级方案：选择文本
+                    const linkElement = document.getElementById('inviteLink');
+                    const range = document.createRange();
+                    range.selectNode(linkElement);
+                    window.getSelection().removeAllRanges();
+                    window.getSelection().addRange(range);
+
+                    try {
+                        document.execCommand('copy');
+                        copySuccess.classList.remove('hidden');
+                        setTimeout(() => {
+                            copySuccess.classList.add('hidden');
+                        }, 3000);
+                    } catch (err) {
+                        alert('请手动复制链接');
+                    }
+                }
+            }
+
+            shareToWechat() {
+                const inviteLink = document.getElementById('inviteLink').textContent;
+                const shareText = `🀄 来挑战麻将排序游戏！看看你能用几次猜中正确顺序！`;
+
+                // 微信分享（移动端）
+                if (navigator.share) {
+                    navigator.share({
+                        title: '麻将排序对战游戏',
+                        text: shareText,
+                        url: inviteLink
+                    });
+                } else {
+                    // 复制到剪贴板并提示
+                    this.copyInviteLink();
+                    alert('链接已复制！请在微信中粘贴分享给朋友');
+                }
+            }
+
+            shareToQQ() {
+                const inviteLink = document.getElementById('inviteLink').textContent;
+                const shareText = encodeURIComponent('🀄 来挑战麻将排序游戏！看看你能用几次猜中正确顺序！');
+                const shareUrl = encodeURIComponent(inviteLink);
+
+                // QQ分享链接
+                const qqShareUrl = `https://connect.qq.com/widget/shareqq/index.html?url=${shareUrl}&title=${shareText}`;
+                window.open(qqShareUrl, '_blank');
+            }
+
+            shareToWeibo() {
+                const inviteLink = document.getElementById('inviteLink').textContent;
+                const shareText = encodeURIComponent('🀄 来挑战麻将排序游戏！看看你能用几次猜中正确顺序！');
+                const shareUrl = encodeURIComponent(inviteLink);
+
+                // 微博分享链接
+                const weiboShareUrl = `https://service.weibo.com/share/share.php?url=${shareUrl}&title=${shareText}`;
+                window.open(weiboShareUrl, '_blank');
+            }
+
+            // 检查是否是通过邀请链接进入的
+            checkInviteChallenge() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const challengeData = urlParams.get('challenge');
+                const cardIds = urlParams.get('cards');
+
+                // 尝试解析挑战数据
+                if (challengeData) {
+                    try {
+                        const decodedString = decodeURIComponent(escape(atob(challengeData)));
+                        const gameData = JSON.parse(decodedString);
+
+                        if (gameData.cards && gameData.challenge) {
+                            // 重建牌序
+                            this.playerAOrder = gameData.cards.map(cardData => ({
+                                id: cardData.id,
+                                number: cardData.number,
+                                suit: this.suits[cardData.suitIndex],
+                                suitClass: this.suitClasses[cardData.suitIndex]
+                            }));
+
+                            // 重新打乱B玩家的牌
+                            this.playerBOrder = [...this.playerAOrder].sort(() => Math.random() - 0.5);
+                            this.showChallengeMessage();
+                            return;
+                        }
+                    } catch (err) {
+                        console.log('挑战数据解析失败:', err);
+                    }
+                }
+
+                // 降级方案：使用简单的卡牌ID列表
+                if (cardIds) {
+                    try {
+                        const ids = cardIds.split(',').map(id => parseInt(id));
+                        if (ids.length === 10) {
+                            // 根据ID重建牌序
+                            this.playerAOrder = ids.map(id => {
+                                const suitIndex = Math.floor(id / 3);
+                                const number = (id % 3) + 1;
+                                return {
+                                    id: id,
+                                    number: number,
+                                    suit: this.suits[suitIndex % 3],
+                                    suitClass: this.suitClasses[suitIndex % 3]
+                                };
+                            });
+
+                            // 重新打乱B玩家的牌
+                            this.playerBOrder = [...this.playerAOrder].sort(() => Math.random() - 0.5);
+                            this.showChallengeMessage();
+                        }
+                    } catch (err) {
+                        console.log('简单挑战数据解析失败:', err);
+                    }
+                }
+            }
+
+            showChallengeMessage() {
+                // 切换到挑战者模式
+                this.isChallenger = true;
+
+                // 更新界面文字
+                document.getElementById('gameStatus').innerHTML = '🎯 朋友向你发起挑战！你是B玩家，猜测并排列你的牌来匹配A玩家的隐藏顺序';
+                document.getElementById('gameStatus').style.color = '#e74c3c';
+                document.getElementById('gameStatus').style.fontWeight = 'bold';
+
+                // 更新标题
+                document.getElementById('playerATitle').innerHTML = '🎯 A玩家 (朋友的目标顺序 - 隐藏)';
+                document.getElementById('playerBTitle').innerHTML = '🎮 你的牌 (B玩家 - 可拖拽排序)';
+
+                // 显示A玩家的隐藏牌
+                document.getElementById('playerACards').innerHTML = `
+                    <div class="hidden-cards">
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                        <div class="card-back">?</div>
+                    </div>
+                `;
+
+                // 显示确认排序按钮，隐藏邀请按钮
+                document.getElementById('checkOrder').classList.remove('hidden');
+                document.getElementById('inviteBtn').classList.add('hidden');
+            }
+
+            unlockCards() {
+                this.isLocked = false;
+                this.renderCards(); // 重新渲染以移除锁定样式
+
+                // 更新状态提示
+                document.getElementById('gameStatus').innerHTML = '牌序已解锁！你可以重新排列牌序';
+                document.getElementById('gameStatus').style.color = '#27ae60';
+                document.getElementById('gameStatus').style.fontWeight = 'bold';
+
+                // 3秒后恢复正常状态
+                setTimeout(() => {
+                    document.getElementById('gameStatus').innerHTML = '你是A玩家，设定好牌序后邀请朋友来挑战';
+                    document.getElementById('gameStatus').style.color = '';
+                    document.getElementById('gameStatus').style.fontWeight = '';
+                }, 3000);
+            }
+        }
+
+        // 启动游戏
+        let game; // 全局游戏实例
+        document.addEventListener('DOMContentLoaded', () => {
+            game = new MahjongGame();
+            window.game = game; // 暴露到全局以便按钮调用
+        });
+    </script>
+</body>
+
+</html>

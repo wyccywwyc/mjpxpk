@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mahjong.mapper.GameRoomMapper">
+    
+    <resultMap id="GameRoomResultMap" type="com.mahjong.entity.GameRoom">
+        <id column="id" property="id"/>
+        <result column="room_code" property="roomCode"/>
+        <result column="player_a_name" property="playerAName"/>
+        <result column="target_sequence" property="targetSequence" 
+                typeHandler="com.mahjong.handler.CardListTypeHandler"/>
+        <result column="is_locked" property="isLocked"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+    
+    <insert id="insert" parameterType="com.mahjong.entity.GameRoom" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO game_rooms (room_code, player_a_name, target_sequence, is_locked, status)
+        VALUES (#{roomCode}, #{playerAName}, 
+                #{targetSequence, typeHandler=com.mahjong.handler.CardListTypeHandler}, 
+                #{isLocked}, #{status})
+    </insert>
+    
+    <select id="selectByRoomCode" resultMap="GameRoomResultMap">
+        SELECT * FROM game_rooms WHERE room_code = #{roomCode}
+    </select>
+    
+    <select id="selectById" resultMap="GameRoomResultMap">
+        SELECT * FROM game_rooms WHERE id = #{id}
+    </select>
+    
+    <update id="updateById" parameterType="com.mahjong.entity.GameRoom">
+        UPDATE game_rooms 
+        SET player_a_name = #{playerAName},
+            target_sequence = #{targetSequence, typeHandler=com.mahjong.handler.CardListTypeHandler},
+            is_locked = #{isLocked},
+            status = #{status}
+        WHERE id = #{id}
+    </update>
+    
+    <update id="lockRoom">
+        UPDATE game_rooms SET is_locked = true WHERE id = #{id}
+    </update>
+    
+    <update id="unlockRoom">
+        UPDATE game_rooms SET is_locked = false WHERE id = #{id}
+    </update>
+    
+</mapper>
