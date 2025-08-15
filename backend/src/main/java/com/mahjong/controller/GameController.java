@@ -25,6 +25,7 @@ import java.util.Map;
 public class GameController {
     
     private final GameService gameService;
+    private final com.mahjong.service.UserService userService;
     
     /**
      * 健康检查
@@ -133,6 +134,12 @@ public class GameController {
             List<Map<String, Object>> currentSequence = (List<Map<String, Object>>) data.get("currentSequence");
             Integer attemptNumber = data.get("attemptNumber") != null ? Integer.valueOf(data.get("attemptNumber").toString()) : 1;
             
+            // 获取用户信息
+            String username = (String) data.get("username");
+            String displayName = (String) data.get("displayName");
+            Boolean isAnonymous = data.get("isAnonymous") != null ? 
+                Boolean.valueOf(data.get("isAnonymous").toString()) : false;
+            
             // 获取目标序列
             GameRoom gameRoom = null;
             if (roomId != null) {
@@ -161,12 +168,44 @@ public class GameController {
             result.put("isCompleted", isCompleted);
             result.put("currentSequence", currentSequence);
             
+            // 每次尝试都需要记录（不管是否完成）
+            if (username != null && !username.trim().isEmpty()) {
+                try {
+                    Long recordId = userService.recordGameAttempt(
+                        username, 
+                        displayName != null ? displayName : username, 
+                        attemptNumber, 
+                        isAnonymous,
+                        isCompleted
+                    );
+                    result.put("recordId", recordId);
+                    
+                    if (isCompleted) {
+                        result.put("message", "游戏完成，记录已保存");
+                        System.out.println("游戏完成记录已保存: username=" + username + ", attempts=" + attemptNumber + ", recordId=" + recordId);
+                    } else {
+                        result.put("message", "尝试记录已保存");
+                        System.out.println("游戏尝试记录已保存: username=" + username + ", attempts=" + attemptNumber + ", recordId=" + recordId);
+                    }
+                } catch (Exception e) {
+                    System.err.println("保存游戏记录失败: " + e.getMessage());
+                    e.printStackTrace();
+                    result.put("warning", "记录保存失败: " + e.getMessage());
+                }
+            } else {
+                System.out.println("缺少用户信息，无法保存记录: username=" + username);
+                result.put("warning", "缺少用户信息，无法保存记录");
+            }
+            
             return ApiResponse.success("尝试记录成功", result);
         } catch (Exception e) {
+            System.err.println("记录游戏尝试失败: " + e.getMessage());
+            e.printStackTrace();
             Map<String, Object> result = new HashMap<>();
             result.put("attemptCount", 1);
             result.put("correctCount", 0);
             result.put("isCompleted", false);
+            result.put("error", e.getMessage());
             return ApiResponse.success("尝试记录成功", result);
         }
     }
@@ -217,11 +256,35 @@ public class GameController {
      */
     @PostMapping("/complete")
     public ApiResponse<Map<String, Object>> completeGame(@RequestBody Map<String, Object> data) {
-        // 简单实现
-        Map<String, Object> result = new HashMap<>();
-        result.put("completed", true);
-        result.put("finalScore", data.get("totalAttempts"));
-        return ApiResponse.success("游戏完成", result);
+        try {
+            // 获取游戏完成数据
+            String username = (String) data.get("username");
+            String displayName = (String) data.get("displayName");
+            Integer totalAttempts = data.get("totalAttempts") != null ? 
+                Integer.valueOf(data.get("totalAttempts").toString()) : 1;
+            Boolean isAnonymous = data.get("isAnonymous") != null ? 
+                Boolean.valueOf(data.get("isAnonymous").toString()) : false;
+            Boolean isCompleted = data.get("isCompleted") != null ? 
+                Boolean.valueOf(data.get("isCompleted").toString()) : false;
+            
+            Map<String, Object> result = new HashMap<>();
+            result.put("completed", isCompleted);
+            result.put("finalScore", totalAttempts);
+            
+            // 游戏完成的记录已经在 recordAttempt 中处理了，这里不需要再次保存
+            if (isCompleted) {
+                result.put("message", "游戏完成");
+                System.out.println("游戏完成: username=" + username + ", attempts=" + totalAttempts);
+            }
+            
+            return ApiResponse.success("游戏完成", result);
+        } catch (Exception e) {
+            System.err.println("完成游戏处理失败: " + e.getMessage());
+            Map<String, Object> result = new HashMap<>();
+            result.put("completed", true);
+            result.put("finalScore", data.get("totalAttempts"));
+            return ApiResponse.success("游戏完成", result);
+        }
     }
     
     /**

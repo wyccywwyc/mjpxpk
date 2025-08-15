@@ -20,22 +20,24 @@ import java.util.UUID;
 public class UserService {
     
     private final UserMapper userMapper;
+    private final UserGameService userGameService;
     
     /**
      * 用户注册
+     * 在新设计中，用户注册只是返回用户信息，不创建数据库记录
+     * 实际的游戏记录会在游戏完成时通过UserGameService创建
      */
     @Transactional
     public User registerUser(UserRegistrationRequest request) {
-        // 检查用户名是否已存在（允许重复，但记录不同的用户）
-        String finalUsername = generateUniqueUsername(request.getUsername());
-        
+        // 在新设计中，我们不在注册时创建数据库记录
+        // 而是返回一个临时的用户对象，游戏记录会在游戏完成时创建
         User user = new User();
-        user.setUsername(finalUsername);
-        user.setDisplayName(request.getDisplayName() != null ? request.getDisplayName() : finalUsername);
+        user.setUsername(request.getUsername());
+        user.setDisplayName(request.getDisplayName() != null ? request.getDisplayName() : request.getUsername());
         user.setTotalGames(0);
+        user.setGameCount(0);
         user.setBestScore(null);
         user.setAvgAttempts(BigDecimal.ZERO);
-        user.setCurrentRank(null);
         user.setIsAnonymous(false);
         
         userMapper.insert(user);
@@ -53,9 +55,9 @@ public class UserService {
         user.setUsername(anonymousUsername);
         user.setDisplayName(anonymousUsername);
         user.setTotalGames(0);
+        user.setGameCount(0);
         user.setBestScore(null);
         user.setAvgAttempts(BigDecimal.ZERO);
-        user.setCurrentRank(null);
         user.setIsAnonymous(true);
         
         userMapper.insert(user);
@@ -98,7 +100,7 @@ public class UserService {
         
         // 更新最佳成绩
         Integer newBestScore = user.getBestScore();
-        if (completed && (newBestScore == null || attempts < newBestScore)) {
+        if (completed && (newBestScore == null || attempts <= newBestScore)) {
             newBestScore = attempts;
         }
         
@@ -110,9 +112,40 @@ public class UserService {
     
     /**
      * 检查用户名是否可用
+     * 在新设计中，允许重复用户名，所以总是返回true
      */
     public boolean isUsernameAvailable(String username) {
-        return !userMapper.existsByUsername(username);
+        return true; // 允许重复用户名
+    }
+
+    /**
+     * 记录游戏尝试（新逻辑）
+     * 每次点击确认排序都会调用，game_count +1
+     * 如果完成游戏，还会更新best_score
+     */
+    @Transactional
+    public Long recordGameAttempt(String username, String displayName, Integer attempts, boolean isAnonymous, boolean isCompleted) {
+        return userGameService.recordGameAttempt(username, displayName, attempts, 
+                BigDecimal.valueOf(attempts), isAnonymous, isCompleted);
+    }
+    
+    /**
+     * 记录游戏完成结果
+     * 这是新设计的核心方法，每次游戏完成时调用
+     */
+    @Transactional
+    public Long recordGameCompletion(String username, String displayName, Integer attempts, boolean isAnonymous) {
+        return userGameService.recordGameResult(username, displayName, attempts, 
+                BigDecimal.valueOf(attempts), isAnonymous, true);
+    }
+    
+    /**
+     * 记录游戏失败结果
+     */
+    @Transactional
+    public Long recordGameFailure(String username, String displayName, Integer attempts, boolean isAnonymous) {
+        return userGameService.recordGameResult(username, displayName, attempts, 
+                BigDecimal.valueOf(attempts), isAnonymous, false);
     }
     
     /**

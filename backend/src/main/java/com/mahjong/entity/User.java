@@ -2,6 +2,7 @@ package com.mahjong.entity;
 
 import lombok.Data;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -14,10 +15,11 @@ public class User {
     private String displayName;
     private String avatarUrl;
     private Integer totalGames;
+    private Integer gameCount;  // 每次游戏的次数
     private Integer bestScore;
     private BigDecimal avgAttempts;
-    private Integer currentRank;
     private Boolean isAnonymous;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Integer currentRank;
 }

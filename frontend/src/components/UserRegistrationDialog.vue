@@ -111,6 +111,7 @@ const isFormValid = computed(() => {
   return form.value.username.length >= 2 && 
          form.value.username.length <= 20 && 
          /^[\u4e00-\u9fa5a-zA-Z0-9_]+$/.test(form.value.username)
+  // 移除用户名可用性检查，因为现在允许重复用户名
 })
 
 // 实时验证用户名
@@ -136,22 +137,10 @@ const validateUsername = async () => {
     return
   }
   
-  try {
-    const response = await userApi.checkUsernameAvailable(form.value.username)
-    if (response.data) {
-      usernameStatus.value = {
-        type: 'success',
-        message: '用户名可用'
-      }
-    } else {
-      usernameStatus.value = {
-        type: 'info',
-        message: '用户名已存在，系统会自动添加后缀'
-      }
-    }
-  } catch (error) {
-    console.warn('检查用户名失败:', error)
-    usernameStatus.value = null
+  // 在新设计中，允许相同用户名，所以总是显示可用
+  usernameStatus.value = {
+    type: 'success',
+    message: '用户名可用（允许重复用户名）'
   }
 }
 

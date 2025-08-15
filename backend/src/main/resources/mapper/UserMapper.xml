@@ -10,9 +10,9 @@
         <result column="display_name" property="displayName"/>
         <result column="avatar_url" property="avatarUrl"/>
         <result column="total_games" property="totalGames"/>
+        <result column="game_count" property="gameCount"/>
         <result column="best_score" property="bestScore"/>
         <result column="avg_attempts" property="avgAttempts"/>
-        <result column="current_rank" property="currentRank"/>
         <result column="is_anonymous" property="isAnonymous"/>
         <result column="created_at" property="createdAt"/>
         <result column="updated_at" property="updatedAt"/>
@@ -47,8 +47,8 @@
     </resultMap>
     
     <insert id="insert" parameterType="com.mahjong.entity.User" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (username, display_name, avatar_url, total_games, best_score, avg_attempts, is_anonymous)
-        VALUES (#{username}, #{displayName}, #{avatarUrl}, #{totalGames}, #{bestScore}, #{avgAttempts}, #{isAnonymous})
+        INSERT INTO users (username, display_name, avatar_url, total_games, game_count, best_score, avg_attempts, is_anonymous)
+        VALUES (#{username}, #{displayName}, #{avatarUrl}, #{totalGames}, #{gameCount}, #{bestScore}, #{avgAttempts}, #{isAnonymous})
     </insert>
     
     <select id="selectById" resultMap="UserResultMap">
@@ -56,7 +56,7 @@
     </select>
     
     <select id="selectByUsername" resultMap="UserResultMap">
-        SELECT * FROM users WHERE username = #{username}
+        SELECT * FROM users WHERE username = #{username} ORDER BY created_at DESC LIMIT 1
     </select>
     
     <update id="updateById" parameterType="com.mahjong.entity.User">
@@ -65,9 +65,9 @@
             display_name = #{displayName},
             avatar_url = #{avatarUrl},
             total_games = #{totalGames},
+            game_count = #{gameCount},
             best_score = #{bestScore},
             avg_attempts = #{avgAttempts},
-            current_rank = #{currentRank},
             is_anonymous = #{isAnonymous}
         WHERE id = #{id}
     </update>
@@ -107,33 +107,134 @@
     
     <select id="selectRankingList" resultMap="RankingEntryResultMap">
         SELECT 
-            ROW_NUMBER() OVER (ORDER BY best_score ASC, avg_attempts ASC, total_games DESC) as rank_position,
-            u.id as user_id,
+            ROW_NUMBER() OVER (ORDER BY 
+                CASE WHEN MIN(best_score) IS NULL THEN 1 ELSE 0 END,
+                MIN(best_score) ASC, 
+                AVG(avg_attempts) ASC, 
+                SUM(game_count) DESC
+            ) as rank_position,
+            0 as user_id,  -- 使用0作为占位符
             u.username,
-            u.display_name,
-            u.best_score,
-            u.avg_attempts,
-            u.total_games,
-            (SELECT MAX(gr.completed_at) FROM game_records gr WHERE gr.user_id = u.id) as last_game_time
+            MIN(u.display_name) as display_name,
+            MIN(u.best_score) as best_score,
+            AVG(u.avg_attempts) as avg_attempts,
+            SUM(u.game_count) as total_games,  -- 使用game_count字段累加
+            MAX(u.created_at) as last_game_time
         FROM users u
-        WHERE u.best_score IS NOT NULL
-        ORDER BY u.best_score ASC, u.avg_attempts ASC, u.total_games DESC
+        WHERE u.game_count > 0 OR u.best_score IS NOT NULL
+        GROUP BY u.username
+        ORDER BY 
+            CASE WHEN MIN(best_score) IS NULL THEN 1 ELSE 0 END,
+            MIN(u.best_score) ASC, 
+            AVG(u.avg_attempts) ASC, 
+            SUM(u.game_count) DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
     
     <select id="countRankingUsers" resultType="long">
-        SELECT COUNT(*) FROM users WHERE best_score IS NOT NULL
+        SELECT COUNT(DISTINCT username) FROM users WHERE game_count > 0 OR best_score IS NOT NULL
     </select>
     
     <select id="selectUserRank" resultType="integer">
         SELECT rank_position FROM (
             SELECT 
-                u.id,
-                ROW_NUMBER() OVER (ORDER BY best_score ASC, avg_attempts ASC, total_games DESC) as rank_position
+                u.username,
+                ROW_NUMBER() OVER (ORDER BY 
+                    CASE WHEN MIN(best_score) IS NULL THEN 1 ELSE 0 END,
+                    MIN(best_score) ASC, 
+                    AVG(avg_attempts) ASC, 
+                    SUM(game_count) DESC
+                ) as rank_position
             FROM users u
-            WHERE u.best_score IS NOT NULL
+            WHERE u.game_count > 0 OR u.best_score IS NOT NULL
+            GROUP BY u.username
         ) ranked
-        WHERE id = #{userId}
+        INNER JOIN users u2 ON u2.username = ranked.username
+        WHERE u2.id = #{userId}
+        LIMIT 1
     </select>
+    
+    <select id="selectUserRankByUsername" resultType="integer">
+        SELECT rank_position FROM (
+            SELECT 
+                u.username,
+                ROW_NUMBER() OVER (ORDER BY 
+                    CASE WHEN MIN(best_score) IS NULL THEN 1 ELSE 0 END,
+                    MIN(best_score) ASC, 
+                    AVG(avg_attempts) ASC, 
+                    SUM(game_count) DESC
+                ) as rank_position
+            FROM users u
+            WHERE u.game_count > 0 OR u.best_score IS NOT NULL
+            GROUP BY u.username
+        ) ranked
+        WHERE ranked.username = #{username}
+    </select>
+    
+    <select id="selectUserStatsByUsername" resultMap="UserStatsResultMap">
+        SELECT 
+            0 as user_id,  -- 占位符
+            u.username,
+            MIN(u.display_name) as display_name,
+            SUM(u.game_count) as total_games,  -- 使用game_count字段
+            0 as completed_games,  -- 占位符
+            MIN(u.best_score) as best_score,
+            AVG(u.avg_attempts) as avg_attempts,
+            NULL as current_rank,
+            MAX(u.created_at) as last_game_time,
+            MAX(u.updated_at) as created_at,
+            0 as today_games,
+            0 as today_completed,
+            NULL as today_best_score,
+            0 as today_avg_attempts
+        FROM users u
+        WHERE u.username = #{username}
+        GROUP BY u.username
+    </select>
+    
+    <select id="selectBestScoreByUsername" resultType="integer">
+        SELECT MIN(best_score) 
+        FROM users 
+        WHERE username = #{username} 
+        AND best_score IS NOT NULL
+    </select>
+    
+    <update id="updateUserGameAttempt">
+        UPDATE users 
+        SET game_count = #{gameCount},
+            best_score = #{bestScore},
+            avg_attempts = #{avgAttempts},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{userId}
+    </update>
+    
+    <select id="selectMinGameCountByUsername" resultType="integer">
+        SELECT MIN(game_count) 
+        FROM users 
+        WHERE username = #{username} 
+        AND game_count IS NOT NULL
+        AND game_count > 0
+    </select>
+    
+    <update id="updateUserBestScoreOnly">
+        UPDATE users 
+        SET best_score = #{bestScore},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{userId}
+    </update>
+    
+    <update id="updateAllBestScoresByUsername">
+        UPDATE users 
+        SET best_score = #{bestScore},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE username = #{username}
+    </update>
+    
+    <insert id="insertGameRecord" parameterType="com.mahjong.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (username, display_name, avatar_url, total_games, game_count, best_score, avg_attempts, is_anonymous)
+        VALUES (#{username}, #{displayName}, #{avatarUrl}, #{totalGames}, #{gameCount}, #{bestScore}, #{avgAttempts}, #{isAnonymous})
+    </insert>
+    
+
     
 </mapper>

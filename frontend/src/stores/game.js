@@ -256,6 +256,13 @@ export const useGameStore = defineStore('game', {
           requestData.playerBName = playerBName
         }
         
+        // 添加用户信息，这是关键！
+        if (userStore.currentUser) {
+          requestData.username = userStore.currentUser.username
+          requestData.displayName = userStore.currentUser.displayName || userStore.currentUser.username
+          requestData.isAnonymous = userStore.currentUser.isAnonymous || false
+        }
+        
         let response
         
         if (networkManager.checkConnection()) {
@@ -319,20 +326,15 @@ export const useGameStore = defineStore('game', {
           totalAttempts: this.gameResult.attemptCount,
           isCompleted: true,
           duration: this.gameDuration,
-          finalSequence: [...this.playerBCards]
+          finalSequence: [...this.playerBCards],
+          // 添加用户信息，这是关键！
+          username: userStore.currentUser.username,
+          displayName: userStore.currentUser.displayName || userStore.currentUser.username,
+          isAnonymous: userStore.isAnonymous
         }
         
-        if (networkManager.checkConnection()) {
-          // 在线模式：提交完成数据
-          await gameApi.completeGame(completionData)
-        } else {
-          // 离线模式：保存完成记录
-          networkManager.addToSyncQueue({
-            type: 'GAME_RECORD',
-            url: '/game/complete',
-            data: completionData
-          })
-        }
+        // 游戏完成的记录已经在 recordAttempt 中处理了，这里不需要再次调用 completeGame
+        console.log('游戏完成，记录已在 recordAttempt 中保存:', completionData)
         
         // 更新用户统计
         userStore.updateLocalStats(this.gameResult)

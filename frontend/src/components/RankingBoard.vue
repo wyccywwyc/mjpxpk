@@ -147,9 +147,9 @@ const loadRankings = async () => {
     loading.value = true
     const response = await rankingApi.getLeaderboard(currentPage.value, pageSize.value)
     
-    if (response.data) {
-      rankings.value = response.data.records || []
-      total.value = response.data.total || 0
+    if (response && response.data) {
+      rankings.value = response.data.records || response.data || []
+      total.value = response.data.total || rankings.value.length || 0
       
       // 标记当前用户
       if (currentUserId.value) {
@@ -157,10 +157,23 @@ const loadRankings = async () => {
           item.isCurrentUser = item.userId === currentUserId.value
         })
       }
+      
+      console.log('排行榜数据加载成功:', {
+        total: total.value,
+        records: rankings.value.length,
+        currentPage: currentPage.value
+      })
+    } else {
+      console.warn('排行榜响应数据为空')
+      rankings.value = []
+      total.value = 0
     }
   } catch (error) {
     console.error('加载排行榜失败:', error)
-    ElMessage.error('加载排行榜失败: ' + error.message)
+    ElMessage.error('加载排行榜失败，请检查网络连接或稍后重试')
+    // 设置空数据
+    rankings.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }

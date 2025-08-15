@@ -15,9 +15,11 @@ export const userApi = {
   async registerUser(data) {
     try {
       const result = await apiService.post('/users/register', data)
+      ElMessage.success(`欢迎 ${data.username}！开始游戏吧！`)
       return result
     } catch (error) {
       console.error('用户注册失败:', error)
+      ElMessage.error('用户注册失败: ' + error.message)
       throw error
     }
   },

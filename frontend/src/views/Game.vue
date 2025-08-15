@@ -70,6 +70,10 @@
         <el-button type="default" @click="resetGame">
           重新开始
         </el-button>
+        
+        <el-button type="info" @click="goHome">
+          返回首页
+        </el-button>
       </div>
     </el-card>
 
@@ -181,6 +185,11 @@ const resetGame = async () => {
   } catch (error) {
     ElMessage.error(error.message)
   }
+}
+
+// 返回首页
+const goHome = () => {
+  router.push('/')
 }
 
 // 选择牌
